@@ -1,9 +1,11 @@
 from typing import Any, Optional
 
 from models.comparador import Comparacion
+from models.comparador_busqueda import CANTIDAD, ComparacionBusqueda
 from models.listas import ListaCircularDoble, ListaSimple
 from models.network_engine import Paquete, Router, Ruta
 from models.pilas import Pila, UndoRedoManager
+from models.registro_trafico import Consulta
 
 
 class AppController:
@@ -162,6 +164,49 @@ class AppController:
             if self.enviar_paquete(tipos[numero % 3]):
                 aceptados += 1
         return aceptados
+
+    def buscar_paquete(self, id_paquete: int) -> Consulta:
+        """Busca un paquete enviado por su id, sin índice y con índice."""
+        return self.router.registro.consultar(id_paquete)
+
+    def comparar_busquedas(self,
+                           cantidad: int = CANTIDAD) -> ComparacionBusqueda:
+        """Mide la búsqueda con 'cantidad' paquetes de prueba."""
+        return ComparacionBusqueda(cantidad)
+
+    def trafico_masivo(self, cantidad: int = CANTIDAD) -> int:
+        """Hace pasar 'cantidad' paquetes por el router real, sin animar.
+
+        Llena el buffer (sin desbordarlo) cuando el clasificador quedó
+        vacío, procesa un ciclo y repite. Devuelve cuántos salieron.
+        """
+        tipos = ("datos", "video", "voz")
+        destinos = ("LAN", "WAN")
+        enviados_antes = self.router.enviados
+        creados = 0
+        while creados < cantidad or self._quedan_paquetes():
+            while (creados < cantidad
+                   and self.router.clasificador.esta_vacia()
+                   and not self.router.buffer.esta_llena()):
+                self.router.recibir(Paquete(tipos[creados % 3],
+                                            destino=destinos[creados % 2]))
+                creados += 1
+            sin_ruta = self.router.sin_ruta
+            salida = self.router.procesar_ciclo()
+            if len(salida) == 0 and self.router.sin_ruta == sin_ruta:
+                break  # No hay interfaces activas: no avanzaría nunca.
+        self.actualizar_vista()
+        return self.router.enviados - enviados_antes
+
+    def _quedan_paquetes(self) -> bool:
+        """Indica si todavía hay paquetes dentro del router."""
+        return len(self.router.buffer) + len(self.router.clasificador) > 0
+
+    def comparar_registro_real(self) -> Optional[ComparacionBusqueda]:
+        """Compara las dos búsquedas sobre los paquetes que ya salieron."""
+        if len(self.router.registro) == 0:
+            return None
+        return ComparacionBusqueda(registro=self.router.registro)
 
 
 class Accion:

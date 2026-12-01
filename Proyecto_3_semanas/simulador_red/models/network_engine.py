@@ -5,6 +5,7 @@ from models.excepciones import BufferLlenoError
 from models.listas import ListaDoble, ListaSimple
 from models.pilas import Pila
 from models.metricas import Metricas
+from models.registro_trafico import RegistroTrafico
 
 
 def prioridad_de(tipo: str) -> int:
@@ -107,6 +108,7 @@ class Router:
         self.sin_ruta: int = 0
         self.ultima_salida: ListaSimple = ListaSimple()
         self.metricas: Metricas = Metricas()
+        self.registro: RegistroTrafico = RegistroTrafico()
 
     def agregar_interfaz(self, interfaz: Interfaz) -> None:
         """Conecta un puerto al router."""
@@ -205,6 +207,7 @@ class Router:
             salida.insertar_final(paquete)
             self.enviados += 1
             self.metricas.registrar(paquete)
+            self.registro.registrar(paquete)
             cupo -= 1
         return salida
 

@@ -30,7 +30,7 @@ class View:
         self.label_titulo.pack(pady=(0, 15))
 
         self.boton_polinomio = Button(
-            self.frame, text="Polinomio", font=("Arial", 11), width=20
+            self.frame, text="Generar Polinomio", font=("Arial", 11), width=20
         )
         self.boton_polinomio.pack()
 

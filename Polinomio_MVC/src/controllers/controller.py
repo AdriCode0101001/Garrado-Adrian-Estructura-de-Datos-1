@@ -1,4 +1,3 @@
-# filepath: /polinomio-mvc-app/src/controllers/controller.py
 """Controlador (C de MVC) de la aplicacion de Polinomio.
 
 Es el unico que conoce tanto al Modelo como a la Vista: conecta el
